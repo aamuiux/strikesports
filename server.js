@@ -27,19 +27,19 @@ function mailer() {
 
 function emailHTML(b) {
   const nice = new Date(b.date + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const row = (k, v, bold) => `<tr><td style="padding:10px 0;color:#476788;font-size:14px">${k}</td><td style="padding:10px 0;text-align:right;font-size:14px;color:#0B3558;${bold ? 'font-weight:700' : ''}">${v}</td></tr>`;
-  return `<div style="background:#F4F7FA;padding:32px 12px;font-family:Arial,Helvetica,sans-serif">
-<div style="max-width:520px;margin:auto;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #D4E0ED">
-<div style="background:#006BFF;color:#fff;padding:28px 32px"><div style="font-size:13px;letter-spacing:.12em;text-transform:uppercase;opacity:.85">Strike Sports Arena</div>
+  const row = (k, v, bold) => `<tr><td style="padding:10px 0;color:#586356;font-size:14px">${k}</td><td style="padding:10px 0;text-align:right;font-size:14px;color:#0A0C09;${bold ? 'font-weight:700' : ''}">${v}</td></tr>`;
+  return `<div style="background:#F4F7F1;padding:32px 12px;font-family:Arial,Helvetica,sans-serif">
+<div style="max-width:520px;margin:auto;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #DDE5D6">
+<div style="background:#0A0C09;color:#6DF50F;padding:28px 32px"><div style="font-size:13px;letter-spacing:.12em;text-transform:uppercase;opacity:.85">Strike Sports Arena</div>
 <div style="font-size:26px;font-weight:700;margin-top:6px">You're booked, ${b.name.split(' ')[0]}! 🎉</div></div>
-<div style="padding:28px 32px"><div style="background:#E6F0FF;border-radius:12px;padding:16px;text-align:center">
-<div style="font-size:12px;color:#476788;text-transform:uppercase;letter-spacing:.1em">Booking ID</div>
-<div style="font-size:26px;font-weight:800;color:#006BFF;letter-spacing:.06em">${b.id}</div></div>
+<div style="padding:28px 32px"><div style="background:#EBFBDC;border-radius:12px;padding:16px;text-align:center">
+<div style="font-size:12px;color:#586356;text-transform:uppercase;letter-spacing:.1em">Booking ID</div>
+<div style="font-size:26px;font-weight:800;color:#0A0C09;letter-spacing:.06em">${b.id}</div></div>
 <table style="width:100%;border-collapse:collapse;margin-top:18px">
 ${row('Date', nice)}${row('Time', `${fmt(b.time)} – ${fmt(String(Number(b.time.slice(0, 2)) + 1).padStart(2, '0') + ':00')}`)}${row('Guests', b.guests)}
-<tr><td colspan="2"><hr style="border:0;border-top:1px solid #D4E0ED"></td></tr>
+<tr><td colspan="2"><hr style="border:0;border-top:1px solid #DDE5D6"></td></tr>
 ${row('Session total', '৳' + b.total)}${row('Advance paid (' + b.method + ')', '− ৳' + b.advance)}${row('Payment due at venue', '৳' + b.due, true)}</table>
-<p style="font-size:13px;color:#476788;line-height:1.6;margin-top:20px">Please arrive 10 minutes early and show this Booking ID at the front desk. Grip socks are required. To reschedule, reply to this email at least 24 hours before your session.</p></div></div></div>`;
+<p style="font-size:13px;color:#586356;line-height:1.6;margin-top:20px">Please arrive 10 minutes early and show this Booking ID at the front desk. Grip socks are required. To reschedule, reply to this email at least 24 hours before your session.</p></div></div></div>`;
 }
 
 async function sendMail(b) {

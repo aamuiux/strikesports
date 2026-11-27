@@ -20,7 +20,7 @@ function dhakaNow() {
   const nav = $('#nav'); const onScroll = () => nav.classList.toggle('stuck', scrollY > 10); onScroll(); addEventListener('scroll', onScroll, { passive: true });
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
   document.querySelectorAll('.rv').forEach(el => io.observe(el));
-  const words = ['Trampolines', 'Climbing Walls', 'Ninja Course', 'Mini Futsal', 'Birthday Parties', 'Team Events', 'Toddler Zone'];
+  const words = ['Football', 'Cricket', 'Badminton', 'Futsal', 'Team Tournaments', 'Birthday Events', 'Book Your Slot'];
   $('#marquee').innerHTML = [...words, ...words].map(w => `<span>${w}</span>`).join('');
   // hero mock calendar
   const g = $('#mockGrid'); let h = DOW.map(d => `<span class="dow">${d[0]}</span>`).join('');
@@ -205,7 +205,7 @@ function downloadICS(b) {
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })), download: b.id + '.ics' }); a.click();
 }
 function confetti() {
-  const box = $('#confetti'), cols = ['#006BFF', '#C8F31D', '#FF5C28', '#8247F5', '#0E9F55']; box.innerHTML = '';
+  const box = $('#confetti'), cols = ['#6DF50F', '#0A0C09', '#E0202B', '#FFFFFF', '#58D400']; box.innerHTML = '';
   for (let i = 0; i < 46; i++) { const p = document.createElement('i'); p.style.cssText = `left:${Math.random() * 100}%;background:${cols[i % 5]};animation-duration:${1.6 + Math.random() * 1.6}s;animation-delay:${Math.random() * .5}s`; box.appendChild(p); }
   setTimeout(() => box.innerHTML = '', 4000);
 }
