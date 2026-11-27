@@ -1,0 +1,8 @@
+{
+  "name": "strike-sports-arena",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Strike Sports Arena – indoor playground website with Calendly-style booking",
+  "scripts": { "start": "node server.js" },
+  "optionalDependencies": { "nodemailer": "^6.9.0" }
+}
