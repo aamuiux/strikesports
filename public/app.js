@@ -1,5 +1,5 @@
 /* Strike Sports Arena – site interactions + 5-step booking flow */
-const CFG = { price: 1500, advance: 500, open: 10, close: 22, slotMin: 90, capacity: 1, maxDays: 90 }; // price is per 90-min slot; advance is one flat amount per booking
+const CFG = { price: 1500, advance: 500, open: 10, close: 22, slotMin: 90, capacity: 1, maxDays: 90, bulkMin: 3, bulkPct: 10 }; // price is per 90-min slot; advance is one flat amount per booking
 const $ = (s, r = document) => r.querySelector(s);
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const DOW = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
@@ -27,12 +27,6 @@ function dhakaNow() {
   document.querySelectorAll('.rv').forEach(el => io.observe(el));
   const words = ['Football', 'Cricket', 'Badminton', 'Futsal', 'Team Tournaments', 'Birthday Events', 'Book Your Slot'];
   $('#marquee').innerHTML = [...words, ...words].map(w => `<span>${w}</span>`).join('');
-  // hero mock calendar
-  const g = $('#mockGrid'); let h = DOW.map(d => `<span class="dow">${d[0]}</span>`).join('');
-  const av = [2, 3, 4, 5, 9, 10, 11, 12, 16, 17, 18, 19, 23, 24, 25, 26, 30, 31];
-  for (let i = 0; i < 2; i++) h += '<span></span>';
-  for (let d = 1; d <= 31; d++) h += `<span class="${d === 11 ? 'sel' : av.includes(d) ? 'av' : ''}">${d}</span>`;
-  g.innerHTML = h;
   document.addEventListener('click', e => { if (e.target.closest('[data-book]')) openBooking(); });
   // FAQ: one card open at a time; the open one is in focus
   const faq = $('#faqList');
@@ -63,7 +57,7 @@ const Api = {
     }
     const all = this._store();
     if (payload.slots.some(t => all.some(b => b.date === payload.date && (b.slots || []).includes(t)))) throw new Error('Sorry, one of those slots was just taken.');
-    const total = CFG.price * payload.slots.length;
+    const total = calcTotal(payload.slots.length);
     const rec = { ...payload, id: `SSA-${payload.date.slice(2).replace(/-/g, '')}-${Math.random().toString(16).slice(2, 6).toUpperCase()}`, total, advance: CFG.advance, due: total - CFG.advance };
     all.push(rec); try { localStorage.setItem('ssa_bookings', JSON.stringify(all)); } catch {}
     return { booking: rec, email: { sent: false, offline: true } };
@@ -74,7 +68,8 @@ const Api = {
 const S = { step: 0, date: null, times: [], view: null, form: { name: '', email: '', phone: '', guests: 1, notes: '' }, method: 'bKash', booking: null, email: null };
 const pane = $('#pane'), overlay = $('#overlay');
 let lastFocus = null;
-const total = () => CFG.price * S.times.length;
+const calcTotal = n => Math.round(CFG.price * n * (n >= CFG.bulkMin ? 1 - CFG.bulkPct / 100 : 1)); // offer: bulkPct% off when booking bulkMin+ slots
+const total = () => calcTotal(S.times.length);
 const niceDate = d => new Date(d + 'T00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
 function openBooking() {
@@ -194,7 +189,7 @@ function stepPay(error) {
   const M = [['bKash', 'bk', 'Mobile wallet'], ['Nagad', 'ng', 'Mobile wallet'], ['Card', 'cd', 'Visa / Master']], n = S.times.length;
   pane.innerHTML = `<h4>Pay Advance to Confirm</h4>${typeof error === 'string' ? `<div class="err-banner">${esc(error)}</div>` : ''}
     <div class="methods">${M.map(([k, c, s]) => `<button class="method ${S.method === k ? 'on' : ''}" data-m="${k}"><span class="${c}">${k}</span><em>${s}</em></button>`).join('')}</div>
-    <div class="bill"><div><span>${n} slot${n > 1 ? 's' : ''} × ${money(CFG.price)}</span><span>${money(total())}</span></div>
+    <div class="bill"><div><span>${n} slot${n > 1 ? 's' : ''} × ${money(CFG.price)}</span><span>${money(CFG.price * n)}</span></div>${n >= CFG.bulkMin ? `<div class="save"><span>🔥 Offer: ${CFG.bulkPct}% off ${CFG.bulkMin}+ slots</span><span>− ${money(CFG.price * n - total())}</span></div>` : ''}
       <div><span>Due at venue</span><span>${money(total() - CFG.advance)}</span></div>
       <div class="pay"><span>Pay now (advance)</span><span>${money(CFG.advance)}</span></div></div>
     <p class="demo">🔒 Demo checkout. No real money is charged. A live bKash / Nagad / SSLCommerz gateway plugs in at this step.</p>
@@ -238,4 +233,103 @@ function confetti() {
   const box = $('#confetti'), cols = ['#6DF50F', '#0A0C09', '#E0202B', '#FFFFFF', '#58D400']; box.innerHTML = '';
   for (let i = 0; i < 46; i++) { const p = document.createElement('i'); p.style.cssText = `left:${Math.random() * 100}%;background:${cols[i % 5]};animation-duration:${1.6 + Math.random() * 1.6}s;animation-delay:${Math.random() * .5}s`; box.appendChild(p); }
   setTimeout(() => box.innerHTML = '', 4000);
+}
+
+/* ---------- Theme toggle ---------- */
+(() => {
+  const root = document.documentElement;
+  try { const t = localStorage.getItem('ssa_theme'); if (t) root.dataset.theme = t; } catch {}
+  $('#theme').onclick = () => {
+    const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    root.dataset.theme = dark ? 'light' : 'dark';
+    try { localStorage.setItem('ssa_theme', root.dataset.theme); } catch {}
+  };
+})();
+
+/* ---------- Hero slideshow ---------- */
+(() => {
+  const slides = [...document.querySelectorAll('#slides .slide')], dots = [...document.querySelectorAll('#slideUi .dot')];
+  let i = 0, timer;
+  const show = n => { i = (n + slides.length) % slides.length; slides.forEach((s, k) => s.classList.toggle('on', k === i)); dots.forEach((d, k) => d.classList.toggle('on', k === i)); };
+  const start = () => { clearInterval(timer); timer = setInterval(() => show(i + 1), 5500); };
+  dots.forEach(d => d.onclick = () => { show(+d.dataset.i); start(); });
+  document.addEventListener('visibilitychange', () => document.hidden ? clearInterval(timer) : start());
+  start();
+})();
+
+/* ---------- Login (customer: find my bookings · admin: all bookings) ---------- */
+const Auth = {
+  token: null, role: 'customer',
+  async post(path, body, headers = {}) {
+    if (!Api.local) {
+      try {
+        const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
+        const ct = r.headers.get('content-type') || '';
+        if (ct.includes('json')) { const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Request failed'); return j; }
+      } catch (e) { if (e.message && !/fetch|network|Failed/i.test(e.message)) throw e; }
+      Api.local = true;
+    }
+    return this.localPost(path, body);
+  },
+  localPost(path, body) { // preview mode: bookings live in this browser only
+    const all = Api._store();
+    if (path === '/api/my-bookings') {
+      const ph = String(body.phone || '').replace(/\D/g, '').slice(-11), em = String(body.email || '').trim().toLowerCase();
+      return { bookings: all.filter(b => b.email.toLowerCase() === em && String(b.phone).replace(/\D/g, '').slice(-11) === ph) };
+    }
+    if (path === '/api/admin/login') { if (body.password !== 'admin123') throw new Error('Wrong password.'); return { token: 'local' }; }
+    return { bookings: all };
+  },
+  async adminList() {
+    if (Api.local) return this.localPost('/api/admin/bookings', {});
+    const r = await fetch('/api/admin/bookings', { headers: { Authorization: 'Bearer ' + this.token } });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Failed'); return j;
+  },
+};
+const loginOv = $('#loginOv'), loginCard = $('#loginCard'), loginBody = $('#loginBody');
+const bkCard = b => `<div class="bk"><div class="bk-top"><span class="bk-id">${esc(b.id)}</span><span class="bk-due">Due at venue ${money(b.due)}</span></div>
+  <div class="bk-meta"><b>${niceDate(b.date)}</b><br>${b.slots.map(rng).join(' · ')}<br>${b.guests} player${b.guests > 1 ? 's' : ''} · Advance paid ${money(b.advance)}</div></div>`;
+function openLogin() { loginOv.classList.add('open'); document.body.style.overflow = 'hidden'; Auth.token = null; showRole(Auth.role); }
+function closeLogin() { loginOv.classList.remove('open'); if (!overlay.classList.contains('open')) document.body.style.overflow = ''; }
+$('#loginBtn').onclick = openLogin; $('#loginClose').onclick = closeLogin;
+loginOv.addEventListener('mousedown', e => { if (e.target === loginOv) closeLogin(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && loginOv.classList.contains('open')) closeLogin(); });
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => showRole(t.dataset.role));
+function showRole(role) {
+  Auth.role = role; loginCard.classList.remove('wide');
+  document.querySelectorAll('.tab').forEach(t => { const on = t.dataset.role === role; t.classList.toggle('on', on); t.setAttribute('aria-selected', on); });
+  if (role === 'customer') {
+    loginBody.innerHTML = `<h4>Find your bookings</h4><p class="sub">Use the email and mobile number you booked with.</p>
+      <form id="cf" novalidate><div class="field"><label for="ce">Email</label><input id="ce" type="email" autocomplete="email"></div>
+      <div class="field"><label for="cp">Mobile number</label><div class="phone"><span>🇧🇩 +88</span><input id="cp" type="tel" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX"></div></div>
+      <div id="cerr"></div><button class="btn btn-primary btn-lg" type="submit">Show my bookings</button></form><div id="cout"></div>`;
+    $('#cp').oninput = e => { e.target.value = e.target.value.replace(/\D/g, ''); };
+    $('#cf').onsubmit = async ev => {
+      ev.preventDefault(); $('#cerr').innerHTML = ''; $('#cout').innerHTML = '';
+      try {
+        const { bookings } = await Auth.post('/api/my-bookings', { email: $('#ce').value, phone: $('#cp').value });
+        $('#cout').innerHTML = bookings.length ? `<div class="bk-list" style="margin-top:20px">${bookings.map(bkCard).join('')}</div>` : '<p class="sub" style="margin-top:18px">No bookings found for those details.</p>';
+      } catch (e) { $('#cerr').innerHTML = `<div class="err-banner">${esc(e.message)}</div>`; }
+    };
+  } else {
+    loginBody.innerHTML = `<h4>Admin login</h4><p class="sub">Enter the admin password to see every booking.</p>
+      <form id="af" novalidate><div class="field"><label for="ap">Password</label><input id="ap" type="password" autocomplete="current-password"></div>
+      <div id="aerr"></div><button class="btn btn-primary btn-lg" type="submit">Log in</button></form>
+      ${Api.local ? '<p class="hint-demo">Preview mode password: <b>admin123</b></p>' : ''}`;
+    $('#af').onsubmit = async ev => {
+      ev.preventDefault(); $('#aerr').innerHTML = '';
+      try { const r = await Auth.post('/api/admin/login', { password: $('#ap').value }); Auth.token = r.token; await renderAdmin(); }
+      catch (e) { $('#aerr').innerHTML = `<div class="err-banner">${esc(e.message)}</div>`; }
+    };
+  }
+}
+async function renderAdmin() {
+  const { bookings } = await Auth.adminList(); loginCard.classList.add('wide');
+  const sum = k => bookings.reduce((a, b) => a + (b[k] || 0), 0);
+  const row = b => `<tr><td><b>${esc(b.id)}</b></td><td>${niceDate(b.date)}</td><td>${b.slots.map(rng).join('<br>')}</td><td>${esc(b.name)}<small>${esc(b.phone)} · ${esc(b.email)}</small></td><td>${b.guests}</td><td>${money(b.total)}<small>paid ${money(b.advance)} · due ${money(b.due)}</small></td></tr>`;
+  loginBody.innerHTML = `<h4>All bookings</h4><p class="sub">${bookings.length} booking${bookings.length === 1 ? '' : 's'}, sorted by date.</p>
+    <div class="stats"><div class="stat"><span>Bookings</span><b>${bookings.length}</b></div><div class="stat"><span>Advance collected</span><b>${money(sum('advance'))}</b></div><div class="stat"><span>Due at venue</span><b>${money(sum('due'))}</b></div></div>
+    <div class="field search"><input id="aq" placeholder="Search by ID, name, phone or email" aria-label="Search bookings"></div>
+    <div class="tbl"><table><thead><tr><th>ID</th><th>Date</th><th>Slots</th><th>Customer</th><th>Players</th><th>Payment</th></tr></thead><tbody id="atb">${bookings.map(row).join('') || '<tr><td colspan="6">No bookings yet.</td></tr>'}</tbody></table></div>`;
+  $('#aq').oninput = e => { const q = e.target.value.toLowerCase(); $('#atb').innerHTML = bookings.filter(b => [b.id, b.name, b.phone, b.email].join(' ').toLowerCase().includes(q)).map(row).join('') || '<tr><td colspan="6">No matches.</td></tr>'; };
 }

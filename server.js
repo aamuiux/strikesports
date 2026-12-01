@@ -4,7 +4,7 @@ const http = require('http'), fs = require('fs'), path = require('path'), crypto
 const PORT = process.env.PORT || 3000;
 const CFG = {
   advance: 500, price: 1500, capacity: Number(process.env.CAPACITY || 1),
-  open: 10, close: 22, slotMin: 90,           // 90-min slots: 10:00, 11:30 … 20:30 (price is per slot, advance is flat per booking)
+  open: 10, close: 22, slotMin: 90, bulkMin: 3, bulkPct: 10,           // 90-min slots: 10:00, 11:30 … 20:30 (price is per slot, advance is flat per booking)
 };
 const DATA = path.join(__dirname, 'data'), OUT = path.join(__dirname, 'outbox');
 const DB = path.join(DATA, 'bookings.json');
@@ -12,6 +12,7 @@ fs.mkdirSync(DATA, { recursive: true }); fs.mkdirSync(OUT, { recursive: true });
 const load = () => { try { return JSON.parse(fs.readFileSync(DB, 'utf8')); } catch { return []; } };
 const save = (b) => { fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(DB, JSON.stringify(b, null, 2)); };
 
+const priceFor = (n) => Math.round(CFG.price * n * (n >= CFG.bulkMin ? 1 - CFG.bulkPct / 100 : 1));
 const pad = n => String(n).padStart(2, '0');
 const fromMin = m => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
 const slotsFor = () => { const o = []; for (let m = CFG.open * 60; m + CFG.slotMin <= CFG.close * 60; m += CFG.slotMin) o.push(fromMin(m)); return o; };
@@ -81,14 +82,39 @@ function api(req, res, url, body) {
       notes: (b.notes || '').slice(0, 300), method: b.method || 'bKash',
       // NOTE: payment is simulated. Replace with a verified bKash/Nagad/SSLCommerz callback before going live.
       txn: 'DEMO' + crypto.randomBytes(4).toString('hex').toUpperCase(),
-      total: CFG.price * slots.length, advance: CFG.advance, due: CFG.price * slots.length - CFG.advance, status: 'confirmed', createdAt: new Date().toISOString(),
+      total: priceFor(slots.length), advance: CFG.advance, due: priceFor(slots.length) - CFG.advance, status: 'confirmed', createdAt: new Date().toISOString(),
     };
     all.push(rec); save(all);
     sendMail(rec).then(m => json(201, { booking: rec, email: m })).catch(e => { console.error(e); json(201, { booking: rec, email: { sent: false, error: true } }); });
     return;
   }
+  if (req.method === 'POST' && url.pathname === '/api/my-bookings') {
+    const email = String((body || {}).email || '').trim().toLowerCase(), ph = digits((body || {}).phone);
+    if (!email || ph.length < 11) return json(400, { error: 'Enter your email and mobile number.' });
+    const mine = load().filter(b => b.email.toLowerCase() === email && digits(b.phone) === ph && b.status !== 'cancelled').sort(byDate);
+    return json(200, { bookings: mine.map(({ txn, notes, ...r }) => r) });
+  }
+  if (req.method === 'POST' && url.pathname === '/api/admin/login') {
+    const ok = crypto.timingSafeEqual(sha((body || {}).password), sha(ADMIN_PASSWORD));
+    if (!ok) return void setTimeout(() => json(401, { error: 'Wrong password.' }), 600);
+    const token = crypto.randomBytes(24).toString('hex'); sessions.set(token, Date.now() + 8 * 3600e3);
+    return json(200, { token });
+  }
+  if (req.method === 'GET' && url.pathname === '/api/admin/bookings') {
+    if (!authed(req)) return json(401, { error: 'Please log in again.' });
+    return json(200, { bookings: load().sort(byDate) });
+  }
   json(404, { error: 'not found' });
 }
+
+// ---- Admin login: set ADMIN_PASSWORD in the environment (a random one is printed at startup if unset) ----
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || crypto.randomBytes(6).toString('hex');
+if (!process.env.ADMIN_PASSWORD) console.log(`ADMIN_PASSWORD not set. Temporary admin password: ${ADMIN_PASSWORD}`);
+const sha = (x) => crypto.createHash('sha256').update(String(x)).digest();
+const sessions = new Map(); // token -> expiry
+const authed = (req) => { const t = (req.headers.authorization || '').replace(/^Bearer /, ''); const e = sessions.get(t); if (e && e > Date.now()) return true; sessions.delete(t); return false; };
+const byDate = (a, b) => (a.date + a.slots[0]).localeCompare(b.date + b.slots[0]);
+const digits = (p) => String(p || '').replace(/\D/g, '').slice(-11);
 
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon' };
 http.createServer((req, res) => {

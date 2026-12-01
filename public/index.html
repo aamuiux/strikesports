@@ -15,10 +15,20 @@
 <nav id="nav"><div class="wrap nav-in">
   <a href="#" class="logo"><span class="logo-mark" role="img" aria-label="Strike Sports Arena logo"></span>Strike Sports Arena</a>
   <div class="links"><a href="#play">Activities</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></div>
-  <button class="btn btn-primary" data-book>Book Now</button>
+  <div class="nav-right">
+    <button class="icon-btn" id="theme" type="button" aria-label="Switch between light and dark mode" title="Light / Dark"><svg class="i-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+    <button class="btn btn-primary" data-book>Book Now</button>
+    <button class="btn btn-nav" id="loginBtn" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="login-label">Login</span></button>
+  </div>
 </div></nav>
 
 <header class="hero">
+  <div class="hero-slides" id="slides" aria-hidden="true">
+    <div class="slide on" style="background-image:url(img/football.svg)"></div>
+    <div class="slide" style="background-image:url(img/cricket.svg)"></div>
+    <div class="slide" style="background-image:url(img/badminton.svg)"></div>
+  </div>
+  <div class="wrap slide-ui" id="slideUi"><button class="dot on" type="button" data-i="0">⚽ Football</button><button class="dot" type="button" data-i="1">🏏 Cricket</button><button class="dot" type="button" data-i="2">🏸 Badminton</button></div>
   <span class="blob a"></span><span class="blob b"></span><span class="blob c"></span>
   <div class="wrap hero-grid">
     <div>
@@ -31,15 +41,16 @@
       </div>
       <div class="trust rv d3"><span><b>৳500</b> advance only</span><span><b>Instant</b> email confirmation</span><span><b>Free</b> rescheduling</span></div>
     </div>
-    <div class="rv d2" style="position:relative">
-      <img class="hero-logo" src="logo.webp" alt="" width="150" height="150"><div class="mock" aria-hidden="true">
-        <div class="mock-head"><span>Select a Date &amp; Time</span><span style="color:var(--blue)">Dec 2026</span></div>
-        <div class="mock-grid" id="mockGrid"></div>
-        <div class="mock-slots"><div>10:00 AM</div><div class="on">11:00 AM</div><div>12:00 PM</div><div>4:00 PM</div></div>
-      </div>
-      <div class="chip one"><i>✓</i> Booking confirmed</div>
-      <div class="chip two">🎟️ SSA-261204-7F2A</div>
-    </div>
+    <aside class="pricecard rv d2" aria-label="Pricing and offer">
+      <img class="hero-logo" src="logo.webp" alt="" width="104" height="104">
+      <span class="offer">🔥 Offer · Book 3+ slots, save 10%</span>
+      <div class="pc-label">Per 90-minute slot</div>
+      <div class="pc-price">৳1,500</div>
+      <ul class="pc-list"><li>Private arena slot for your group</li><li>Football, cricket or badminton</li><li>Book several slots in one go</li><li>Free rescheduling up to 24h before</li></ul>
+      <div class="pc-adv"><span>Confirm with advance</span><b>৳500</b></div>
+      <button class="btn btn-primary btn-lg pc-btn" data-book>Book Your Slot <span class="arrow">→</span></button>
+      <p class="pc-note">Pay the rest at the venue</p>
+    </aside>
   </div>
 </header>
 
@@ -111,6 +122,14 @@
       <div class="pay-note" id="payNote">Pay only <b>৳500</b> now to confirm. The balance is due at the venue.</div>
     </aside>
     <div class="main"><div class="stepper" id="stepper"><i></i><i></i><i></i><i></i><i></i></div><div id="pane"></div><div class="confetti" id="confetti"></div></div>
+  </div>
+</div>
+
+<div class="overlay" id="loginOv" role="dialog" aria-modal="true" aria-label="Login">
+  <div class="login-card" id="loginCard">
+    <button class="close" id="loginClose" aria-label="Close">✕</button>
+    <div class="tabs" role="tablist"><button class="tab on" role="tab" data-role="customer">Customer</button><button class="tab" role="tab" data-role="admin">Admin</button></div>
+    <div id="loginBody"></div>
   </div>
 </div>
 
