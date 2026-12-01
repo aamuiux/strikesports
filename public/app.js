@@ -34,6 +34,14 @@ function dhakaNow() {
   for (let d = 1; d <= 31; d++) h += `<span class="${d === 11 ? 'sel' : av.includes(d) ? 'av' : ''}">${d}</span>`;
   g.innerHTML = h;
   document.addEventListener('click', e => { if (e.target.closest('[data-book]')) openBooking(); });
+  // FAQ: one card open at a time; the open one is in focus
+  const faq = $('#faqList');
+  faq.addEventListener('click', e => {
+    const q = e.target.closest('.q'); if (!q) return;
+    const item = q.parentElement, wasOpen = item.classList.contains('open');
+    faq.querySelectorAll('.qa').forEach(x => { x.classList.remove('open'); x.querySelector('.q').setAttribute('aria-expanded', 'false'); });
+    if (!wasOpen) { item.classList.add('open'); q.setAttribute('aria-expanded', 'true'); }
+  });
 })();
 
 /* ---------- API layer (server, with local fallback if opened as static files) ---------- */
