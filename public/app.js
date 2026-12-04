@@ -25,8 +25,8 @@ function dhakaNow() {
   const nav = $('#nav'); const onScroll = () => nav.classList.toggle('stuck', scrollY > 10); onScroll(); addEventListener('scroll', onScroll, { passive: true });
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
   document.querySelectorAll('.rv').forEach(el => io.observe(el));
-  const words = ['Football', 'Cricket', 'Badminton', 'Futsal', 'Team Tournaments', 'Birthday Events', 'Book Your Slot'];
-  $('#marquee').innerHTML = [...words, ...words].map(w => `<span>${w}</span>`).join('');
+  const words = ['⚽ Football', '🏏 Cricket', '🏸 Badminton', '🥅 Futsal', '🏆 Team Tournaments', '🎂 Birthday Events'];
+  $('#marquee').innerHTML = [...words, ...words, ...words, ...words].map(w => `<span>${w}</span>`).join('');
   document.addEventListener('click', e => { if (e.target.closest('[data-book]')) openBooking(); });
   // FAQ: one card open at a time; the open one is in focus
   const faq = $('#faqList');
@@ -333,3 +333,5 @@ async function renderAdmin() {
     <div class="tbl"><table><thead><tr><th>ID</th><th>Date</th><th>Slots</th><th>Customer</th><th>Players</th><th>Payment</th></tr></thead><tbody id="atb">${bookings.map(row).join('') || '<tr><td colspan="6">No bookings yet.</td></tr>'}</tbody></table></div>`;
   $('#aq').oninput = e => { const q = e.target.value.toLowerCase(); $('#atb').innerHTML = bookings.filter(b => [b.id, b.name, b.phone, b.email].join(' ').toLowerCase().includes(q)).map(row).join('') || '<tr><td colspan="6">No matches.</td></tr>'; };
 }
+
+document.addEventListener('click', e => { if (e.target.closest('[data-login]')) openLogin(); });
