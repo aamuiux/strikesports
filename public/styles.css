@@ -529,3 +529,6 @@ footer{padding:64px 0 0}
 }
 .fcol .logo,.fbrand .logo{color:var(--navy)}.fcol .logo:hover{transform:none;color:var(--navy)}
 .fcol button{padding:0}
+.loc-list li{align-items:center;min-height:42px;line-height:1.35}
+.loc-list li>span{display:flex;flex-direction:column;justify-content:center}
+.loc-list small{display:block;margin-top:2px}
